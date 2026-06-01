@@ -1,14 +1,12 @@
 ﻿using System;
 using System.IO;
-using System.Reflection.Emit;
 using System.Windows.Forms;
-using static System.Windows.Forms.VisualStyles.VisualStyleElement;
 
 namespace Lab_OOP_27
 {
     public partial class Form1 : Form
     {
-        string currentPath = "";
+        private string currentPath = "";
 
         public Form1()
         {
@@ -25,19 +23,23 @@ namespace Lab_OOP_27
 
         private void Form1_Load(object sender, EventArgs e)
         {
-            foreach (DriveInfo drive in DriveInfo.GetDrives())
+            DriveInfo[] systemDrives = DriveInfo.GetDrives();
+            for (int i = 0; i < systemDrives.Length; i++)
             {
-                comboBox1.Items.Add(drive.Name);
+                comboBox1.Items.Add(systemDrives[i].Name);
             }
         }
 
         private void ComboBox1_SelectedIndexChanged(object sender, EventArgs e)
         {
-            DriveInfo drive = new DriveInfo(comboBox1.SelectedItem.ToString());
-            if (drive.IsReady)
+            DriveInfo selectedDrive = new DriveInfo(comboBox1.SelectedItem.ToString());
+            if (selectedDrive.IsReady)
             {
-                currentPath = drive.RootDirectory.FullName;
-                label1.Text = $"Тип: {drive.DriveType}\nЗагальний розмір: {drive.TotalSize}\nВільний простір: {drive.TotalFreeSpace}\nМітка: {drive.VolumeLabel}";
+                currentPath = selectedDrive.RootDirectory.FullName;
+
+                label1.Text = string.Format("Тип: {0}\nУсього місця: {1}\nВільно: {2}\nНазва: {3}",
+                    selectedDrive.DriveType, selectedDrive.TotalSize, selectedDrive.TotalFreeSpace, selectedDrive.VolumeLabel);
+
                 LoadDirectoriesAndFiles();
             }
         }
@@ -49,24 +51,35 @@ namespace Lab_OOP_27
                 listBox1.Items.Clear();
                 listBox2.Items.Clear();
 
-                string dirFilter = string.IsNullOrWhiteSpace(textBox1.Text) ? "*" : textBox1.Text;
-                string fileFilter = string.IsNullOrWhiteSpace(textBox2.Text) ? "*.*" : textBox2.Text;
-
-                DirectoryInfo dirInfo = new DirectoryInfo(currentPath);
-
-                foreach (var dir in dirInfo.GetDirectories(dirFilter))
+                string fFolder = "*";
+                if (textBox1.Text.Length > 0)
                 {
-                    listBox1.Items.Add(dir.Name);
+                    fFolder = textBox1.Text;
                 }
 
-                foreach (var file in dirInfo.GetFiles(fileFilter))
+                string fFile = "*.*";
+                if (textBox2.Text.Length > 0)
                 {
-                    listBox2.Items.Add(file.Name);
+                    fFile = textBox2.Text;
                 }
+
+                string[] dirs = Directory.GetDirectories(currentPath, fFolder);
+                for (int i = 0; i < dirs.Length; i++)
+                {
+                    listBox1.Items.Add(Path.GetFileName(dirs[i]));
+                }
+
+                string[] files = Directory.GetFiles(currentPath, fFile);
+                for (int j = 0; j < files.Length; j++)
+                {
+                    listBox2.Items.Add(Path.GetFileName(files[j]));
+                }
+
+                label2.Text = string.Format("Знайдено папок: {0} | Знайдено файлів: {1}", dirs.Length, files.Length);
             }
-            catch (Exception ex)
+            catch
             {
-                MessageBox.Show(ex.Message);
+                label1.Text = "Помилка доступу до каталогу.";
             }
         }
 
@@ -85,8 +98,10 @@ namespace Lab_OOP_27
             {
                 try
                 {
-                    DirectoryInfo dir = new DirectoryInfo(Path.Combine(currentPath, listBox1.SelectedItem.ToString()));
-                    label1.Text = $"Папка: {dir.Name}\nСтворено: {dir.CreationTime}\nОстанній доступ: {dir.LastAccessTime}\nПовний шлях: {dir.FullName}";
+                    string targetPath = Path.Combine(currentPath, listBox1.SelectedItem.ToString());
+                    DirectoryInfo dInfo = new DirectoryInfo(targetPath);
+                    label1.Text = string.Format("Каталог: {0}\nСтворено: {1}\nДоступ: {2}\nШлях: {3}",
+                        dInfo.Name, dInfo.CreationTime, dInfo.LastAccessTime, dInfo.FullName);
                 }
                 catch { }
             }
@@ -98,8 +113,10 @@ namespace Lab_OOP_27
             {
                 try
                 {
-                    FileInfo file = new FileInfo(Path.Combine(currentPath, listBox2.SelectedItem.ToString()));
-                    label1.Text = $"Файл: {file.Name}\nРозмір: {file.Length} байт\nСтворено: {file.CreationTime}\nРозширення: {file.Extension}";
+                    string targetPath = Path.Combine(currentPath, listBox2.SelectedItem.ToString());
+                    FileInfo fInfo = new FileInfo(targetPath);
+                    label1.Text = string.Format("Файл: {0}\nВага: {1} b\nСтворено: {2}\nТип: {3}",
+                        fInfo.Name, fInfo.Length, fInfo.CreationTime, fInfo.Extension);
                 }
                 catch { }
             }
@@ -109,10 +126,10 @@ namespace Lab_OOP_27
         {
             try
             {
-                DirectoryInfo dirInfo = new DirectoryInfo(currentPath);
-                if (dirInfo.Parent != null)
+                string parent = Path.GetDirectoryName(currentPath);
+                if (!string.IsNullOrEmpty(parent))
                 {
-                    currentPath = dirInfo.Parent.FullName;
+                    currentPath = parent;
                     LoadDirectoriesAndFiles();
                 }
             }
@@ -121,10 +138,15 @@ namespace Lab_OOP_27
 
         private void Filters_TextChanged(object sender, EventArgs e)
         {
-            if (!string.IsNullOrEmpty(currentPath))
+            if (currentPath != "")
             {
                 LoadDirectoriesAndFiles();
             }
+        }
+
+        private void Form1_Load_1(object sender, EventArgs e)
+        {
+
         }
     }
 }
